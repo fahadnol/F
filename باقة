@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>نيريس — إهداء خاص</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-night: #050508;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --gold: #e6c478;
+      --gold-soft: rgba(230, 196, 120, 0.35);
+      --cream: #fbf6ec;
+      --cream-shadow: #efe5d1;
+      --ink: #1b2420;
+      --ink-muted: #4b5d54;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-night);
+      color: var(--cream);
+      font-family: 'Tajawal', sans-serif;
+      user-select: none;
+    }
+
+    #skyCanvas, #bouquetCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #skyCanvas {
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #bouquetCanvas {
+      z-index: 2;
+      pointer-events: none;
+      transition: filter 1.2s ease, opacity 1.2s ease;
+    }
+
+    #bouquetCanvas.dimmed {
+      filter: brightness(0.42) blur(1.5px);
+      opacity: 0.72;
+    }
+
+    .from-badge {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(10, 18, 15, 0.72);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      backdrop-filter: blur(8px);
+      font-size: 0.85rem;
+      color: var(--cream);
+      letter-spacing: 0.2px;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .from-badge.visible {
+      opacity: 1;
+    }
+
+    .from-badge span {
+      color: var(--gold);
+      font-weight: 500;
+    }
+
+    /* منطقة البطاقة المطوية في أعلى العود الذهبي */
+    .closed-card-trigger {
+      position: fixed;
+      left: 50%;
+      top: var(--stem-top, 18%);
+      transform: translate(-50%, -50%) scale(0.5);
+      z-index: 12;
+      opacity: 0;
+      pointer-events: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 22px;
+      transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .closed-card-trigger.ready {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+      pointer-events: auto;
+    }
+
+    .closed-card-trigger.opening {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.25);
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mini-envelope {
+      position: relative;
+      width: 96px;
+      height: 64px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #fffdf8, #f2e6cf);
+      border: 2px solid var(--emerald-bright);
+      box-shadow:
+        0 0 18px rgba(16, 185, 129, 0.45),
+        0 0 34px rgba(230, 196, 120, 0.32),
+        0 10px 24px rgba(0, 0, 0, 0.65);
+      animation: cardPulse 2.2s ease-in-out infinite;
+      overflow: hidden;
+    }
+
+    .mini-envelope::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(135deg, transparent 48%, rgba(16, 185, 129, 0.22) 49.5%, rgba(16, 185, 129, 0.22) 50.5%, transparent 52%),
+        linear-gradient(225deg, transparent 48%, rgba(16, 185, 129, 0.22) 49.5%, rgba(16, 185, 129, 0.22) 50.5%, transparent 52%);
+    }
+
+    .mini-seal {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f5dc9c, #b68a38);
+      border: 1.5px solid #fff7e0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #2b1d06;
+    }
+
+    .tap-hint {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(12, 22, 18, 0.85);
+      border: 1px solid var(--gold-soft);
+      color: var(--gold);
+      font-size: 0.86rem;
+      font-weight: 500;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+      animation: hintFloat 2.2s ease-in-out infinite;
+      white-space: nowrap;
+    }
+
+    @keyframes cardPulse {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow:
+          0 0 16px rgba(16, 185, 129, 0.4),
+          0 0 30px rgba(230, 196, 120, 0.25),
+          0 10px 22px rgba(0, 0, 0, 0.65);
+      }
+      50% {
+        transform: scale(1.06);
+        box-shadow:
+          0 0 26px rgba(52, 211, 153, 0.72),
+          0 0 46px rgba(230, 196, 120, 0.5),
+          0 14px 28px rgba(0, 0, 0, 0.75);
+      }
+    }
+
+    @keyframes hintFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    /* طبقة الورقة المفتوحة */
+    .letter-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .letter-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-paper {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, var(--cream) 0%, var(--cream-shadow) 100%);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 28px 24px 26px;
+      border: 2px solid var(--emerald);
+      box-shadow:
+        inset 0 0 0 4px rgba(230, 196, 120, 0.55),
+        0 0 35px rgba(16, 185, 129, 0.28),
+        0 24px 60px rgba(0, 0, 0, 0.75);
+      transform-origin: center var(--origin-y, 22%);
+      transform: scale(0.08);
+      opacity: 0;
+      transition:
+        transform 3.5s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 1.1s ease;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(16, 185, 129, 0.4) transparent;
+    }
+
+    .letter-overlay.active .letter-paper {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    .corner-ornament {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: #b78d3a;
+      pointer-events: none;
+    }
+    .corner-ornament.tl { top: 10px; right: 10px; border-top: 2px solid; border-right: 2px solid; border-top-right-radius: 6px; }
+    .corner-ornament.tr { top: 10px; left: 10px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 6px; }
+    .corner-ornament.bl { bottom: 10px; right: 10px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 6px; }
+    .corner-ornament.br { bottom: 10px; left: 10px; border-bottom: 2px solid; border-left: 2px solid; border-bottom-left-radius: 6px; }
+
+    .brand-header {
+      text-align: center;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(16, 185, 129, 0.28);
+    }
+
+    .brand-name {
+      font-family: 'Amiri', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #0b6e4f;
+      line-height: 1.2;
+      letter-spacing: 0.5px;
+    }
+
+    .sender-line {
+      margin-top: 6px;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      display: none;
+    }
+
+    .sender-line.visible {
+      display: block;
+    }
+
+    .poem-body {
+      font-family: 'Amiri', serif;
+      font-size: 1.32rem;
+      line-height: 1.95;
+      text-align: center;
+      color: var(--ink);
+      white-space: pre-line;
+    }
+
+    .poem-stanza {
+      margin-bottom: 14px;
+    }
+
+    .poem-stanza:last-child {
+      margin-bottom: 0;
+    }
+
+    .letter-footer {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(183, 141, 58, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+    }
+
+    .signature {
+      font-weight: 700;
+      color: #0b6e4f;
+      display: none;
+    }
+
+    .signature.visible {
+      display: inline;
+    }
+
+    .replay-btn {
+      margin-top: 14px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(230, 196, 120, 0.55);
+      background: rgba(12, 22, 18, 0.85);
+      color: var(--gold);
+      font-family: 'Tajawal', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.25s ease;
+    }
+
+    .replay-btn:hover {
+      background: rgba(16, 185, 129, 0.2);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 480px) {
+      .letter-paper {
+        padding: 22px 18px 20px;
+      }
+      .brand-name {
+        font-size: 1.75rem;
+      }
+      .poem-body {
+        font-size: 1.18rem;
+        line-height: 1.85;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="skyCanvas"></canvas>
+  <canvas id="bouquetCanvas"></canvas>
+
+  <div id="fromBadge" class="from-badge">إهداء خاص من <span></span></div>
+
+  <div id="cardTrigger" class="closed-card-trigger" role="button" tabindex="0" aria-label="اضغط لفتح الرسالة">
+    <div class="mini-envelope">
+      <div class="mini-seal">✦</div>
+    </div>
+    <div class="tap-hint">اضغط لفتح الرسالة</div>
+  </div>
+
+  <div id="letterOverlay" class="letter-overlay" aria-hidden="true">
+    <article id="letterPaper" class="letter-paper">
+      <div class="corner-ornament tl"></div>
+      <div class="corner-ornament tr"></div>
+      <div class="corner-ornament bl"></div>
+      <div class="corner-ornament br"></div>
+
+      <header class="brand-header">
+        <div class="brand-name">نيريس</div>
+        <div id="senderTop" class="sender-line">من: <span class="sender-name"></span></div>
+      </header>
+
+      <div class="poem-body">
+        <div class="poem-stanza">من ملك عتمة عيونك
+وابتسام الفجر فيها
+ما بقى في الدنيا ناس
+ولا بقى أرضٍ يبيها</div>
+        <div class="poem-stanza">إنتي كل الناس وحدك
+إنتي يا عمري الليالي كلها
+قربك وبعدك إنتي كل الناس وحدك</div>
+      </div>
+
+      <footer class="letter-footer">
+        <span>إهداء يليق بك</span>
+        <span id="senderBottom" class="signature">— من <span class="sender-name"></span></span>
+      </footer>
+    </article>
+
+    <button id="replayBtn" class="replay-btn" type="button">إعادة العرض</button>
+  </div>
+
+  <script>
+    (function () {
+      const BOUQUET_DURATION = 5000; // 5 ثواني لتفتح الباقة وظهور العود
+
+      const skyCanvas = document.getElementById("skyCanvas");
+      const skyCtx = skyCanvas.getContext("2d");
+
+      const bouquetCanvas = document.getElementById("bouquetCanvas");
+      const bCtx = bouquetCanvas.getContext("2d");
+
+      const fromBadge = document.getElementById("fromBadge");
+      const cardTrigger = document.getElementById("cardTrigger");
+      const letterOverlay = document.getElementById("letterOverlay");
+      const senderTop = document.getElementById("senderTop");
+      const senderBottom = document.getElementById("senderBottom");
+      const replayBtn = document.getElementById("replayBtn");
+
+      // قراءة معامل ?from=الاسم
+      const params = new URLSearchParams(window.location.search);
+      const rawFrom = (params.get("from") || "").trim();
+      if (rawFrom) {
+        document.querySelectorAll(".sender-name").forEach(el => {
+          el.textContent = rawFrom;
+        });
+        senderTop.classList.add("visible");
+        senderBottom.classList.add("visible");
+        fromBadge.querySelector("span").textContent = rawFrom;
+        fromBadge.classList.add("visible");
+      }
+
+      let width = 0;
+      let height = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let stars = [];
+      let meteors = [];
+      let sparkles = [];
+      let roses = [];
+      let leaves = [];
+      let eucalyptus = [];
+      let stemTopY = 120;
+
+      let animStart = performance.now();
+      let bouquetFinished = false;
+      let cardOpened = false;
+      let meteorTimerId = null;
+
+      function rand(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function createStars() {
+        const count = Math.floor((width * height) / 7500);
+        stars = Array.from({ length: Math.max(55, Math.min(180, count)) }, () => ({
+          x: rand(0, width),
+          y: rand(0, height),
+          r: rand(0.5, 1.8),
+          alpha: rand(0.2, 0.9),
+          twinkleSpeed: rand(0.008, 0.025),
+          phase: rand(0, Math.PI * 2)
+        }));
+      }
+
+      function spawnSingleMeteor() {
+        const fromLeft = Math.random() < 0.55;
+        const startX = fromLeft ? rand(-width * 0.1, width * 0.75) : rand(width * 0.25, width * 1.1);
+        const startY = rand(-30, height * 0.35);
+        const angle = fromLeft ? rand(0.45, 0.85) : rand(Math.PI - 0.85, Math.PI - 0.45);
+        const speed = rand(7.5, 13.5);
+        const len = rand(75, 155);
+
+        meteors.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          len,
+          life: 0,
+          maxLife: rand(42, 75),
+          width: rand(1.4, 2.5)
+        });
+      }
+
+      function scheduleRandomMeteors() {
+        if (meteorTimerId) clearTimeout(meteorTimerId);
+        const delay = rand(2000, 7000); // ظهور عشوائي كل 2 إلى 7 ثواني
+        meteorTimerId = setTimeout(() => {
+          spawnSingleMeteor();
+          if (Math.random() < 0.28) {
+            setTimeout(spawnSingleMeteor, rand(180, 520));
+          }
+          scheduleRandomMeteors();
+        }, delay);
+      }
+
+      function buildBouquetLayout() {
+        const cx = width * 0.5;
+        const baseY = height * 0.78;
+        const scale = Math.min(width / 430, height / 780, 1.25);
+        const s = Math.max(0.68, scale);
+
+        stemTopY = Math.max(88, baseY - 375 * s);
+        document.documentElement.style.setProperty("--stem-top", `${Math.round(stemTopY)}px`);
+        const originPct = Math.max(12, Math.min(45, Math.round((stemTopY / height) * 100)));
+        document.documentElement.style.setProperty("--origin-y", `${originPct}%`);
+
+        const palette = [
+          { core: "#5c0718", mid: "#a8132d", outer: "#d92646", highlight: "#ff758f", dew: true },
+          { core: "#6e0922", mid: "#c4163b", outer: "#eb365d", highlight: "#ff8fa3", dew: true },
+          { core: "#7c1432", mid: "#d62b59", outer: "#f45b84", highlight: "#ffb3c6", dew: false },
+          { core: "#8f2947", mid: "#e06d8e", outer: "#f7a1b8", highlight: "#ffe5ec", dew: true },
+          { core: "#9e5a6f", mid: "#eac2cc", outer: "#faeaee", highlight: "#ffffff", dew: false }
+        ];
+
+        // مواضع الورود المتعددة الطبقات لباقة غنية وكثيفة
+        const offsets = [
+          [0, -145, 42, 0, 0.14],
+          [-54, -126, 39, 1, 0.18], [54, -126, 39, 1, 0.20],
+          [-102, -96, 36, 2, 0.24], [102, -96, 36, 2, 0.25],
+          [0, -96, 44, 0, 0.22],
+          [-48, -66, 40, 1, 0.28], [48, -66, 40, 1, 0.30],
+          [-126, -54, 34, 3, 0.32], [126, -54, 34, 3, 0.34],
+          [-88, -32, 37, 0, 0.36], [88, -32, 37, 2, 0.37],
+          [0, -34, 41, 1, 0.34],
+          [-42, -6, 36, 3, 0.40], [42, -6, 36, 4, 0.41],
+          [-104, 8, 32, 4, 0.44], [104, 8, 32, 3, 0.45],
+          [-22, 24, 34, 0, 0.48], [26, 24, 34, 1, 0.50],
+          [-68, 32, 30, 2, 0.52], [68, 32, 30, 0, 0.53]
+        ];
+
+        roses = offsets.map(([dx, dy, r, pIdx, startT], idx) => {
+          const p = palette[pIdx % palette.length];
+          return {
+            x: cx + dx * s,
+            y: baseY + dy * s,
+            r: r * s,
+            palette: p,
+            startT,
+            dur: rand(0.28, 0.42),
+            rot: rand(-0.35, 0.35),
+            petals: 15,
+            seed: idx * 17.3
+          };
+        });
+
+        leaves = [];
+        for (let i = 0; i < 24; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          leaves.push({
+            x: cx + side * rand(28, 155) * s,
+            y: baseY + rand(-130, 45) * s,
+            len: rand(34, 54) * s,
+            wid: rand(14, 22) * s,
+            angle: side * rand(0.35, 1.15) + rand(-0.2, 0.2),
+            startT: rand(0.08, 0.45),
+            dur: 0.32,
+            shade: i % 3
+          });
+        }
+
+        eucalyptus = [];
+        const branchAngles = [-1.15, -0.78, -0.42, 0.42, 0.78, 1.15];
+        branchAngles.forEach((ang, bIdx) => {
+          const nodes = [];
+          const count = 6;
+          for (let k = 1; k <= count; k++) {
+            const dist = k * 24 * s;
+            nodes.push({
+              x: cx + Math.sin(ang) * dist,
+              y: baseY - 25 * s - Math.cos(ang) * dist * 0.9,
+              rx: rand(10, 14) * s,
+              ry: rand(6, 9) * s,
+              side: k % 2 === 0 ? 1 : -1,
+              startT: 0.06 + (bIdx * 0.03) + (k * 0.035)
+            });
+          }
+          eucalyptus.push({ cx, baseY: baseY - 25 * s, ang, s, nodes });
+        });
+
+        sparkles = Array.from({ length: 34 }, () => ({
+          x: cx + rand(-165, 165) * s,
+          y: baseY + rand(-195, 45) * s,
+          r: rand(1.2, 2.8),
+          phase: rand(0, Math.PI * 2),
+          speed: rand(0.02, 0.05),
+          driftY: rand(0.15, 0.45)
+        }));
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        skyCanvas.width = Math.floor(width * dpr);
+        skyCanvas.height = Math.floor(height * dpr);
+        skyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        bouquetCanvas.width = Math.floor(width * dpr);
+        bouquetCanvas.height = Math.floor(height * dpr);
+        bCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        createStars();
+        buildBouquetLayout();
+      }
+
+      function drawSky() {
+        skyCtx.clearRect(0, 0, width, height);
+
+        const bgGrad = skyCtx.createRadialGradient(
+          width * 0.5, height * 0.42, 20,
+          width * 0.5, height * 0.5, Math.max(width, height) * 0.85
+        );
+        bgGrad.addColorStop(0, "#0b1118");
+        bgGrad.addColorStop(0.55, "#06080c");
+        bgGrad.addColorStop(1, "#030406");
+        skyCtx.fillStyle = bgGrad;
+        skyCtx.fillRect(0, 0, width, height);
+
+        // النجوم
+        for (const st of stars) {
+          st.phase += st.twinkleSpeed;
+          const a = st.alpha * (0.55 + 0.45 * Math.sin(st.phase));
+          skyCtx.beginPath();
+          skyCtx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          skyCtx.fillStyle = `rgba(255, 250, 235, ${a.toFixed(3)})`;
+          skyCtx.fill();
+        }
+
+        // النيازك العشوائية
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          m.x += m.vx;
+          m.y += m.vy;
+          m.life++;
+
+          const progress = m.life / m.maxLife;
+          const alpha = progress < 0.2 ? progress / 0.2 : Math.max(0, 1 - (progress - 0.2) / 0.8);
+
+          const tailX = m.x - (m.vx / Math.hypot(m.vx, m.vy)) * m.len;
+          const tailY = m.y - (m.vy / Math.hypot(m.vx, m.vy)) * m.len;
+
+          const grad = skyCtx.createLinearGradient(m.x, m.y, tailX, tailY);
+          grad.addColorStop(0, `rgba(255, 252, 240, ${alpha.toFixed(3)})`);
+          grad.addColorStop(0.35, `rgba(230, 196, 120, ${(alpha * 0.65).toFixed(3)})`);
+          grad.addColorStop(1, "rgba(230, 196, 120, 0)");
+
+          skyCtx.strokeStyle = grad;
+          skyCtx.lineWidth = m.width;
+          skyCtx.lineCap = "round";
+          skyCtx.beginPath();
+          skyCtx.moveTo(m.x, m.y);
+          skyCtx.lineTo(tailX, tailY);
+          skyCtx.stroke();
+
+          // رأس النيزك المتوهج
+          skyCtx.beginPath();
+          skyCtx.arc(m.x, m.y, m.width * 1.35, 0, Math.PI * 2);
+          skyCtx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+          skyCtx.fill();
+
+          if (m.life >= m.maxLife) {
+            meteors.splice(i, 1);
+          }
+        }
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+      }
+
+      function drawWrappingAndRibbon(cx, baseY, s, pOverall) {
+        const wProg = easeOutCubic(pOverall / 0.45);
+        if (wProg <= 0) return;
+
+        bCtx.save();
+        bCtx.translate(cx, baseY);
+        bCtx.scale(s, s);
+        bCtx.globalAlpha = wProg;
+
+        // ورق تغليف خلفي داكن زمردي
+        bCtx.beginPath();
+        bCtx.moveTo(-132, -55);
+        bCtx.lineTo(132, -55);
+        bCtx.lineTo(54, 125);
+        bCtx.lineTo(-54, 125);
+        bCtx.closePath();
+        const backGrad = bCtx.createLinearGradient(-130, -55, 130, 125);
+        backGrad.addColorStop(0, "#0b3b2c");
+        backGrad.addColorStop(0.5, "#115740");
+        backGrad.addColorStop(1, "#07261c");
+        bCtx.fillStyle = backGrad;
+        bCtx.fill();
+
+        // ورق تغليف أمامي كريمي بحافة ذهبية وزمردية
+        bCtx.beginPath();
+        bCtx.moveTo(-118, -22);
+        bCtx.quadraticCurveTo(0, 18, 118, -22);
+        bCtx.lineTo(44, 128);
+        bCtx.lineTo(-44, 128);
+        bCtx.closePath();
+        const frontGrad = bCtx.createLinearGradient(-118, -22, 118, 128);
+        frontGrad.addColorStop(0, "#f7efe0");
+        frontGrad.addColorStop(0.6, "#eadbc2");
+        frontGrad.addColorStop(1, "#d5c19e");
+        bCtx.fillStyle = frontGrad;
+        bCtx.fill();
+        bCtx.lineWidth = 2;
+        bCtx.strokeStyle = "#10b981";
+        bCtx.stroke();
+
+        // شريطة وفيونكة أنيقة
+        bCtx.strokeStyle = "#b5173b";
+        bCtx.lineWidth = 10;
+        bCtx.beginPath();
+        bCtx.moveTo(-64, 58);
+        bCtx.quadraticCurveTo(0, 74, 64, 58);
+        bCtx.stroke();
+
+        // أشرطة متدلية
+        bCtx.fillStyle = "#9e1130";
+        bCtx.beginPath();
+        bCtx.moveTo(-8, 66);
+        bCtx.lineTo(-34, 146);
+        bCtx.lineTo(-18, 140);
+        bCtx.lineTo(-10, 154);
+        bCtx.lineTo(2, 68);
+        bCtx.closePath();
+        bCtx.fill();
+
+        bCtx.beginPath();
+        bCtx.moveTo(8, 66);
+        bCtx.lineTo(34, 142);
+        bCtx.lineTo(18, 136);
+        bCtx.lineTo(10, 150);
+        bCtx.lineTo(-2, 68);
+        bCtx.closePath();
+        bCtx.fill();
+
+        // عقدة الفيونكة
+        for (const dir of [-1, 1]) {
+          bCtx.fillStyle = "#c9184a";
+          bCtx.beginPath();
+          bCtx.ellipse(dir * 22, 65, 20, 11, dir * 0.25, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.strokeStyle = "rgba(230, 196, 120, 0.7)";
+          bCtx.lineWidth = 1;
+          bCtx.stroke();
+        }
+
+        bCtx.fillStyle = "#800f2f";
+        bCtx.beginPath();
+        bCtx.arc(0, 65, 8.5, 0, Math.PI * 2);
+        bCtx.fill();
+
+        bCtx.restore();
+      }
+
+      function drawLeaf(lf, pOverall) {
+        const local = (pOverall - lf.startT) / lf.dur;
+        const t = easeOutCubic(local);
+        if (t <= 0) return;
+
+        const shades = [
+          ["#14532d", "#22c55e"],
+          ["#064e3b", "#10b981"],
+          ["#1e4620", "#4ade80"]
+        ];
+        const [darkC, lightC] = shades[lf.shade % shades.length];
+
+        bCtx.save();
+        bCtx.translate(lf.x, lf.y);
+        bCtx.rotate(lf.angle);
+        bCtx.scale(t, t);
+        bCtx.globalAlpha = Math.min(1, t * 1.2);
+
+        const grad = bCtx.createLinearGradient(0, 0, lf.len, 0);
+        grad.addColorStop(0, darkC);
+        grad.addColorStop(1, lightC);
+
+        bCtx.beginPath();
+        bCtx.moveTo(0, 0);
+        bCtx.quadraticCurveTo(lf.len * 0.55, -lf.wid, lf.len, 0);
+        bCtx.quadraticCurveTo(lf.len * 0.55, lf.wid, 0, 0);
+        bCtx.closePath();
+        bCtx.fillStyle = grad;
+        bCtx.fill();
+
+        // عرق الورقة الوسطي
+        bCtx.strokeStyle = "rgba(210, 255, 228, 0.35)";
+        bCtx.lineWidth = 1;
+        bCtx.beginPath();
+        bCtx.moveTo(2, 0);
+        bCtx.lineTo(lf.len * 0.85, 0);
+        bCtx.stroke();
+
+        bCtx.restore();
+      }
+
+      function drawEucalyptus(branch, pOverall) {
+        const lineProg = easeOutCubic((pOverall - 0.05) / 0.45);
+        if (lineProg <= 0) return;
+
+        bCtx.save();
+        const tipX = branch.cx + Math.sin(branch.ang) * 145 * branch.s * lineProg;
+        const tipY = branch.baseY - Math.cos(branch.ang) * 145 * branch.s * lineProg;
+
+        bCtx.strokeStyle = "#34d399";
+        bCtx.lineWidth = 2.2 * branch.s;
+        bCtx.beginPath();
+        bCtx.moveTo(branch.cx, branch.baseY);
+        bCtx.lineTo(tipX, tipY);
+        bCtx.stroke();
+
+        for (const n of branch.nodes) {
+          const np = easeOutCubic((pOverall - n.startT) / 0.25);
+          if (np <= 0) continue;
+
+          bCtx.save();
+          bCtx.translate(n.x, n.y);
+          bCtx.rotate(branch.ang + n.side * 0.65);
+          bCtx.scale(np, np);
+
+          const eGrad = bCtx.createRadialGradient(-2, -2, 1, 0, 0, n.rx);
+          eGrad.addColorStop(0, "#a7f3d0");
+          eGrad.addColorStop(0.6, "#2dd4bf");
+          eGrad.addColorStop(1, "#0f766e");
+
+          bCtx.beginPath();
+          bCtx.ellipse(n.side * n.rx * 0.6, 0, n.rx, n.ry, 0, 0, Math.PI * 2);
+          bCtx.fillStyle = eGrad;
+          bCtx.fill();
+          bCtx.restore();
+        }
+        bCtx.restore();
+      }
+
+      function drawRealisticRose(rose, pOverall) {
+        const local = (pOverall - rose.startT) / rose.dur;
+        const bloom = easeOutCubic(local);
+        if (bloom <= 0) return;
+
+        bCtx.save();
+        bCtx.translate(rose.x, rose.y);
+        bCtx.rotate(rose.rot);
+        bCtx.scale(bloom, bloom);
+        bCtx.globalAlpha = Math.min(1, bloom * 1.25);
+
+        const { core, mid, outer, highlight, dew } = rose.palette;
+
+        // ظل ناعم خلف الوردة
+        const aura = bCtx.createRadialGradient(0, 0, rose.r * 0.1, 0, 0, rose.r * 1.15);
+        aura.addColorStop(0, "rgba(0, 0, 0, 0.35)");
+        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+        bCtx.fillStyle = aura;
+        bCtx.beginPath();
+        bCtx.arc(0, 0, rose.r * 1.15, 0, Math.PI * 2);
+        bCtx.fill();
+
+        // طبقات البتلات من الخارج إلى القلب
+        const layers = 3;
+        for (let layer = 0; layer < layers; layer++) {
+          const layerFactor = 1 - layer * 0.26;
+          const petalsInLayer = rose.petals - layer * 3;
+          const baseRadius = rose.r * layerFactor;
+
+          for (let i = 0; i < petalsInLayer; i++) {
+            const angle = (i / petalsInLayer) * Math.PI * 2 + layer * 0.55;
+            bCtx.save();
+            bCtx.rotate(angle);
+
+            const pGrad = bCtx.createRadialGradient(
+              0, -baseRadius * 0.35, baseRadius * 0.08,
+              0, -baseRadius * 0.45, baseRadius * 0.82
+            );
+
+            if (layer === 0) {
+              pGrad.addColorStop(0, mid);
+              pGrad.addColorStop(0.7, outer);
+              pGrad.addColorStop(1, highlight);
+            } else if (layer === 1) {
+              pGrad.addColorStop(0, core);
+              pGrad.addColorStop(0.65, mid);
+              pGrad.addColorStop(1, highlight);
+            } else {
+              pGrad.addColorStop(0, core);
+              pGrad.addColorStop(0.8, mid);
+              pGrad.addColorStop(1, outer);
+            }
+
+            bCtx.beginPath();
+            bCtx.moveTo(0, 0);
+            bCtx.bezierCurveTo(
+              -baseRadius * 0.62, -baseRadius * 0.22,
+              -baseRadius * 0.58, -baseRadius * 0.92,
+              0, -baseRadius * 0.98
+            );
+            bCtx.bezierCurveTo(
+              baseRadius * 0.58, -baseRadius * 0.92,
+              baseRadius * 0.62, -baseRadius * 0.22,
+              0, 0
+            );
+            bCtx.closePath();
+
+            bCtx.fillStyle = pGrad;
+            bCtx.fill();
+
+            bCtx.strokeStyle = "rgba(45, 5, 15, 0.22)";
+            bCtx.lineWidth = 0.8;
+            bCtx.stroke();
+
+            bCtx.restore();
+          }
+        }
+
+        // قلب الوردة اللولبي
+        bCtx.beginPath();
+        bCtx.arc(0, 0, rose.r * 0.22, 0, Math.PI * 2);
+        bCtx.fillStyle = core;
+        bCtx.fill();
+
+        // قطرة ندى لامعة على بعض الورود
+        if (dew && bloom > 0.7) {
+          const dx = Math.cos(rose.seed) * rose.r * 0.36;
+          const dy = Math.sin(rose.seed) * rose.r * 0.28;
+          bCtx.beginPath();
+          bCtx.arc(dx, dy, Math.max(2.2, rose.r * 0.075), 0, Math.PI * 2);
+          bCtx.fillStyle = "rgba(255, 255, 255, 0.82)";
+          bCtx.fill();
+        }
+
+        bCtx.restore();
+      }
+
+      function drawGoldenStem(cx, baseY, pOverall) {
+        const stemProg = easeOutCubic((pOverall - 0.55) / 0.45);
+        if (stemProg <= 0) return;
+
+        const startY = baseY - 110;
+        const currentTop = startY - (startY - stemTopY) * stemProg;
+
+        bCtx.save();
+        const grad = bCtx.createLinearGradient(cx, startY, cx, currentTop);
+        grad.addColorStop(0, "#b68a38");
+        grad.addColorStop(0.5, "#f3d58d");
+        grad.addColorStop(1, "#ffeab5");
+
+        bCtx.strokeStyle = grad;
+        bCtx.lineWidth = 3.2;
+        bCtx.lineCap = "round";
+        bCtx.shadowColor = "rgba(230, 196, 120, 0.55)";
+        bCtx.shadowBlur = 10;
+
+        bCtx.beginPath();
+        bCtx.moveTo(cx, startY);
+        bCtx.quadraticCurveTo(cx + 6, (startY + currentTop) * 0.5, cx, currentTop);
+        bCtx.stroke();
+
+        // ورقة ذهبية صغيرة على العود
+        if (stemProg > 0.45) {
+          const lp = easeOutCubic((stemProg - 0.45) / 0.55);
+          const ly = (startY + currentTop) * 0.58;
+          bCtx.save();
+          bCtx.translate(cx, ly);
+          bCtx.scale(lp, lp);
+          bCtx.beginPath();
+          bCtx.moveTo(0, 0);
+          bCtx.quadraticCurveTo(16, -12, 26, -4);
+          bCtx.quadraticCurveTo(14, 6, 0, 0);
+          bCtx.fillStyle = "rgba(230, 196, 120, 0.85)";
+          bCtx.fill();
+          bCtx.restore();
+        }
+
+        bCtx.restore();
+      }
+
+      function drawSparkles(pOverall) {
+        if (pOverall < 0.25) return;
+        const alphaBase = Math.min(1, (pOverall - 0.25) / 0.5);
+
+        for (const sp of sparkles) {
+          sp.phase += sp.speed;
+          sp.y -= sp.driftY * 0.25;
+          const a = alphaBase * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(sp.phase)));
+
+          bCtx.save();
+          bCtx.translate(sp.x, sp.y);
+          bCtx.fillStyle = `rgba(255, 243, 196, ${a.toFixed(3)})`;
+          bCtx.beginPath();
+          bCtx.arc(0, 0, sp.r, 0, Math.PI * 2);
+          bCtx.fill();
+          bCtx.restore();
+        }
+      }
+
+      function drawBouquet(now) {
+        bCtx.clearRect(0, 0, width, height);
+
+        const elapsed = now - animStart;
+        const pOverall = Math.min(1, elapsed / BOUQUET_DURATION);
+
+        const cx = width * 0.5;
+        const baseY = height * 0.78;
+        const s = Math.max(0.68, Math.min(width / 430, height / 780, 1.25));
+
+        drawWrappingAndRibbon(cx, baseY, s, pOverall);
+
+        for (const br of eucalyptus) {
+          drawEucalyptus(br, pOverall);
+        }
+
+        for (const lf of leaves) {
+          drawLeaf(lf, pOverall);
+        }
+
+        for (const rose of roses) {
+          drawRealisticRose(rose, pOverall);
+        }
+
+        drawSparkles(pOverall);
+        drawGoldenStem(cx, baseY, pOverall);
+
+        if (pOverall >= 1 && !bouquetFinished && !cardOpened) {
+          bouquetFinished = true;
+          cardTrigger.classList.add("ready");
+        }
+      }
+
+      function openCard() {
+        if (cardOpened) return;
+        cardOpened = true;
+
+        cardTrigger.classList.remove("ready");
+        cardTrigger.classList.add("opening");
+        bouquetCanvas.classList.add("dimmed");
+
+        letterOverlay.classList.add("active");
+        letterOverlay.setAttribute("aria-hidden", "false");
+      }
+
+      function resetExperience() {
+        cardOpened = false;
+        bouquetFinished = false;
+        animStart = performance.now();
+
+        letterOverlay.classList.remove("active");
+        letterOverlay.setAttribute("aria-hidden", "true");
+
+        cardTrigger.classList.remove("ready", "opening");
+        bouquetCanvas.classList.remove("dimmed");
+
+        buildBouquetLayout();
+      }
+
+      cardTrigger.addEventListener("click", openCard);
+      cardTrigger.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openCard();
+        }
+      });
+
+      replayBtn.addEventListener("click", resetExperience);
+      window.addEventListener("resize", resize);
+
+      resize();
+      spawnSingleMeteor();
+      scheduleRandomMeteors();
+
+      function loop(now) {
+        drawSky();
+        drawBouquet(now);
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
